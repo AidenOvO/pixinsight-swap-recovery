@@ -1,0 +1,6 @@
+# PixInsight working files
+*.swp
+*.pxiproject
+*.psm
+Thumbs.db
+.DS_Store
