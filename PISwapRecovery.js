@@ -545,6 +545,7 @@ class SwapRecoverDialog extends Dialog
 
       this.tree.adjustColumnWidthToContents( 0 );
       this.tree.adjustColumnWidthToContents( 1 );
+      this.tree.adjustColumnWidthToContents( 2 );
       this.tree.adjustColumnWidthToContents( 3 );
 
       this.updateStatus();
@@ -656,6 +657,7 @@ class SwapRecoverDialog extends Dialog
 
       this.tree.adjustColumnWidthToContents( 0 );
       this.tree.adjustColumnWidthToContents( 1 );
+      this.tree.adjustColumnWidthToContents( 2 );
       this.tree.adjustColumnWidthToContents( 3 );
 
       this.stat = (this.items.length === 0)
