@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xri version="1.0">
+  <description>
+    <p>Swap File Recovery is a PixInsight script that recovers image pixels from the orphaned swap files (.swp) PixInsight leaves behind after a crash, and saves them as regular XISF files.</p>
+  </description>
+  <platform os="all" arch="noarch" version="1.9.4:1.9.99">
+    <package fileName="pixinsight-swap-recovery-1.0.0.zip" sha1="ab47e1e5f420d5c2404f8b3851eb0a21c1613490" type="script" releaseDate="20261224">
+      <title>Swap File Recovery 1.0.0</title>
+      <description>
+        <p><b>Batch recovery:</b> scans the PixInsight swap directory, groups the recoverable states by view and recovers them in one go.</p>
+        <p><b>Newest state preselected:</b> the most recent state of every view is selected by default, so recovery is a single click.</p>
+        <p><b>Saved straight to XISF:</b> each state is read through PixInsight's own raw image reader and written as a normal XISF file, with no bit-depth conversion.</p>
+        <p><b>Optional intermediate states:</b> export every stored state, or collapse back to one state per view.</p>
+        <p><b>Parallel-swap detection:</b> warns instead of writing corrupt files when the swap directory contains -partNNN slices.</p>
+        <p><b>Non-destructive:</b> swap files are only read, never modified or deleted.</p>
+        <p>One bilingual script: the dialog switches between Chinese and English from a drop-down labelled in both languages, and remembers the choice together with the last used directories.</p>
+      </description>
+    </package>
+  </platform>
+</xri>
