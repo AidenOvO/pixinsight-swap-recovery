@@ -4,7 +4,7 @@
     <p>Swap File Recovery is a PixInsight script that recovers image pixels from the orphaned swap files (.swp) PixInsight leaves behind after a crash, and saves them as regular XISF files.</p>
   </description>
   <platform os="all" arch="noarch" version="1.9.4:1.9.99">
-    <package fileName="pixinsight-swap-recovery-1.0.0.zip" sha1="4cb2e73b257898e415f433793ce6383021ed2994" type="script" releaseDate="20261224">
+    <package fileName="pixinsight-swap-recovery-1.0.0.zip" sha1="6c582da2248d88165d7c4c5033b9708dabfdb913" type="script" releaseDate="20261224">
       <title>Swap File Recovery 1.0.0</title>
       <description>
         <p><b>Batch recovery:</b> scans the PixInsight swap directory, groups the recoverable states by view and recovers them in one go.</p>
