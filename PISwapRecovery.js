@@ -72,6 +72,8 @@ const STR =
       allTip:       "<p>勾选全部存点（同一张图的所有中间状态）。</p>",
       newestBtn:    "只留最新",
       newestTip:    "<p>每张图只保留最新的一个存点。</p>",
+      resetBtn:     "恢复默认",
+      resetTip:     "<p>把两个目录和列宽都恢复成默认值。语言选择不受影响。</p>",
       runBtn:       "开始恢复",
       runTip:       "<p>读取勾选的存点，保存为 XISF。</p>",
       closeBtn:     "关闭",
@@ -140,6 +142,8 @@ const STR =
       allTip:       "<p>Select every state, including all intermediate states of each image.</p>",
       newestBtn:    "Newest only",
       newestTip:    "<p>Keep only the newest state of every image.</p>",
+      resetBtn:     "Reset",
+      resetTip:     "<p>Restore the default directories and column widths. The language choice is kept.</p>",
       runBtn:       "Recover",
       runTip:       "<p>Read the selected states and save them as XISF.</p>",
       closeBtn:     "Close",
@@ -186,18 +190,60 @@ const STR =
 /* 当前语言 / current language */
 let LANG = "zh";
 
-function hasSettings()
+/* 设置存哪里：PI 自带的 Settings 在某些环境下写不进去（读回来永远是空），
+   所以自己维护一个很小的 ini 文件，放在用户主目录下。
+   Where settings live: PixInsight's Settings object turned out to be unreliable here,
+   so we keep a tiny ini file in the user's home directory. */
+function confFile()
 {
-   try { return (typeof Settings !== "undefined"); } catch ( e ) { return false; }
+   try { return File.homeDirectory + "/.piswap_recovery.ini"; }
+   catch ( e ) { return ""; }
+}
+
+let CONF = null;
+
+function loadConf()
+{
+   if ( CONF !== null )
+      return CONF;
+   CONF = {};
+   try
+   {
+      const p = confFile();
+      if ( p.length > 0 && File.exists( p ) )
+      {
+         const rows = File.readTextFile( p ).split( "\n" );
+         for ( let i = 0; i < rows.length; ++i )
+         {
+            const line = rows[ i ].replace( /\r$/, "" );
+            const k = line.indexOf( "=" );
+            if ( k > 0 )
+               CONF[ line.substring( 0, k ).trim() ] = line.substring( k + 1 ).trim();
+         }
+      }
+   }
+   catch ( e ) {}
+   return CONF;
+}
+
+function flushConf()
+{
+   const p = confFile();
+   if ( p.length === 0 || CONF === null )
+      return;
+   try
+   {
+      let s = "";
+      for ( const k in CONF )
+         s += k + "=" + CONF[ k ] + "\n";
+      File.writeTextFile( p, s );
+   }
+   catch ( e ) {}
 }
 
 function loadLang()
 {
-   let v = "";
-   if ( hasSettings() )
-   {
-      try { v = "" + Settings.read( K_LANG, "" ); } catch ( e ) { v = ""; }
-   }
+   const v = readSetting( K_LANG, "" );
    if ( v === "zh" || v === "en" )
       return v;
 
@@ -220,22 +266,19 @@ function loadLang()
 
 function saveSetting( key, value )
 {
-   if ( !hasSettings() )
-      return;
-   try { Settings.write( key, "" + value ); }
-   catch ( e ) {}
+   const c = loadConf();
+   c[ key ] = "" + value;
+   flushConf();
 }
 
 function readSetting( key, def )
 {
-   if ( !hasSettings() )
+   const c = loadConf();
+   const v = c[ key ];
+   if ( v === undefined || v === null )
       return def;
-   try
-   {
-      const v = "" + Settings.read( key, def );
-      return (v.length > 0) ? v : def;
-   }
-   catch ( e ) { return def; }
+   const s = "" + v;
+   return (s.length > 0) ? s : def;
 }
 
 /* 取当前语言的字符串，%1 %2 … 依次替换 / localized string with %1 %2 … replaced */
@@ -416,13 +459,19 @@ class SwapRecoverDialog extends Dialog
       this.group.sizer.spacing = 4;
 
       this.tree = new TreeBox( this.group );
-      this.tree.numberOfColumns = 4;
+      /* 第 5 列是空的占位列：它吃掉多余宽度，让「大小」紧跟在「存点时间」后面，
+         而不是被拉到窗口最右边 / 5th column is an empty filler so the Size column
+         stays right after the Time column instead of being pushed to the far right */
+      this.tree.numberOfColumns = 5;
       this.tree.multipleSelection = true;
       this.tree.rootDecoration = false;
       this.tree.alternateRowColor = true;
-      this.tree.setScaledMinSize( 720, 280 );
-      this.tree.setHeaderAlignment( 1, TextAlignment.Center );
-      this.tree.setHeaderAlignment( 3, TextAlignment.Right );
+      this.tree.setScaledMinSize( 560, 280 );
+      /* 四列统一居中：拉开列宽时文字也停在中间，不会跟着边框跑 */
+      for ( let c = 0; c < 4; ++c )
+         this.tree.setHeaderAlignment( c, TextAlignment.Center );
+      /* 占位列的表头必须清空，否则 PI 会默认填上列序号「5」 */
+      this.tree.setHeaderText( 4, "" );
       this.tree.onNodeSelectionUpdated = () =>
       {
          for ( let i = 0; i < self.items.length; ++i )
@@ -433,6 +482,9 @@ class SwapRecoverDialog extends Dialog
 
       this.status = new Label( this.group );
       this.status.textAlignment = TextAlignment.Left | TextAlignment.VertCenter;
+      /* 状态栏文字较长时换行，而不是把整个窗口撑宽 */
+      this.status.wordWrapping = true;
+      this.status.setScaledMaxWidth( 560 );
 
       this.group.sizer.add( this.tree, 100 );
       this.group.sizer.add( this.status );
@@ -461,6 +513,9 @@ class SwapRecoverDialog extends Dialog
       this.runBtn.icon = this.scaledResource( ":/icons/power.png" );
       this.runBtn.onClick = () => self.recover();
 
+      this.resetBtn = new PushButton( this );
+      this.resetBtn.onClick = () => self.resetAll();
+
       this.closeBtn = new PushButton( this );
       this.closeBtn.onClick = () => self.cancel();
 
@@ -469,6 +524,7 @@ class SwapRecoverDialog extends Dialog
       buttonRow.add( this.rescanBtn );
       buttonRow.add( this.allBtn );
       buttonRow.add( this.newestBtn );
+      buttonRow.add( this.resetBtn );
       buttonRow.addStretch();
       buttonRow.add( this.runBtn );
       buttonRow.add( this.closeBtn );
@@ -477,6 +533,8 @@ class SwapRecoverDialog extends Dialog
       this.hint = new Label( this );
       this.hint.textAlignment = TextAlignment.Left | TextAlignment.VertCenter;
       this.hint.wordWrapping = true;
+      /* 同理：提示文字换行显示，别把窗口宽度顶出去 */
+      this.hint.setScaledMaxWidth( 560 );
 
       const mainSizer = new VerticalSizer;
       mainSizer.margin = 8;
@@ -497,8 +555,10 @@ class SwapRecoverDialog extends Dialog
       this.outLabel.setScaledMinWidth( lw );
 
       this.applyLang();
-      this.setScaledMinWidth( 800 );
+      this.setScaledMinWidth( 620 );
       this.scan();
+      /* 目录为空时 scan() 会提前返回，列宽得在这里补一次 */
+      this.autoColumnWidths();
    }
 
    /* 把当前语言套到所有控件上 / push the current language into every widget */
@@ -534,6 +594,8 @@ class SwapRecoverDialog extends Dialog
       this.allBtn.toolTip = fmt( "allTip" );
       this.newestBtn.text = fmt( "newestBtn" );
       this.newestBtn.toolTip = fmt( "newestTip" );
+      this.resetBtn.text = fmt( "resetBtn" );
+      this.resetBtn.toolTip = fmt( "resetTip" );
       this.runBtn.text = fmt( "runBtn" );
       this.runBtn.toolTip = fmt( "runTip" );
       this.closeBtn.text = fmt( "closeBtn" );
@@ -543,10 +605,8 @@ class SwapRecoverDialog extends Dialog
       for ( let i = 0; i < this.tree.numberOfChildren && i < this.items.length; ++i )
          this.tree.child( i ).setText( 1, this.stateText( this.items[ i ] ) );
 
-      this.tree.adjustColumnWidthToContents( 0 );
-      this.tree.adjustColumnWidthToContents( 1 );
-      this.tree.adjustColumnWidthToContents( 2 );
-      this.tree.adjustColumnWidthToContents( 3 );
+      /* 切语言时不再重算列宽，沿用（或保持用户拖出来的）宽度 */
+      this.tree.setColumnWidth( 4, 12 );
 
       this.updateStatus();
       this.updatingLang = false;
@@ -651,20 +711,95 @@ class SwapRecoverDialog extends Dialog
          node.setText( 1, this.stateText( it ) );
          node.setText( 2, humanTime( it.time ) );
          node.setText( 3, humanSize( it.size ) );
+         for ( let c = 0; c < 4; ++c )
+            node.setAlignment( c, TextAlignment.Center );
          it.selected = (it.index === 0);
          node.selected = it.selected;
       } );
 
-      this.tree.adjustColumnWidthToContents( 0 );
-      this.tree.adjustColumnWidthToContents( 1 );
-      this.tree.adjustColumnWidthToContents( 2 );
-      this.tree.adjustColumnWidthToContents( 3 );
+      this.autoColumnWidths();
 
       this.stat = (this.items.length === 0)
          ? { kind: "empty", part: this.partCount }
          : { kind: "ok", views: views.length, items: this.items.length, part: this.partCount };
 
       this.updateStatus();
+   }
+
+   /* ---------- 列宽：每次打开都按内容重排，不做记忆 ---------- */
+   columnNeeds()
+   {
+      const need = [ 40, 40, 40, 40 ];
+      const pad = 40;   /* 图标位 + 左右内边距 */
+
+      const consider = ( c, s ) =>
+      {
+         try
+         {
+            const w = this.font.width( "" + s ) + pad;
+            if ( w > need[ c ] )
+               need[ c ] = w;
+         }
+         catch ( e ) {}
+      };
+
+      consider( 0, fmt( "colView" ) );
+      consider( 1, fmt( "colState" ) );
+      consider( 2, fmt( "colTime" ) );
+      consider( 3, fmt( "colSize" ) );
+      consider( 1, fmt( "newest" ) );
+      consider( 3, "000.0 MB" );
+
+      for ( let i = 0; i < this.items.length; ++i )
+      {
+         const it = this.items[ i ];
+         consider( 0, it.view );
+         consider( 1, this.stateText( it ) );
+         consider( 2, humanTime( it.time ) );
+         consider( 3, humanSize( it.size ) );
+      }
+      return need;
+   }
+
+   /* 先压到最小再按内容排版：adjustColumnWidthToContents 只会加宽不会缩窄 */
+   autoColumnWidths()
+   {
+      for ( let c = 0; c < 4; ++c )
+      {
+         try { this.tree.setColumnWidth( c, 30 ); } catch ( e ) {}
+      }
+      for ( let c = 0; c < 4; ++c )
+      {
+         try { this.tree.adjustColumnWidthToContents( c ); } catch ( e ) {}
+      }
+
+      /* 兜底：装不下内容就撑开，绝不截断 */
+      const need = this.columnNeeds();
+      for ( let c = 0; c < 4; ++c )
+      {
+         let cur = 0;
+         try { cur = this.tree.columnWidth( c ); } catch ( e ) { cur = 0; }
+         if ( cur < need[ c ] )
+         {
+            try { this.tree.setColumnWidth( c, need[ c ] ); } catch ( e ) {}
+         }
+      }
+      try { this.tree.setColumnWidth( 4, 12 ); } catch ( e ) {}
+   }
+
+   /* 恢复默认：两个目录清空、列宽重排，语言不动 */
+   resetAll()
+   {
+      saveSetting( K_SWAP, "" );
+      saveSetting( K_OUT, "" );
+      this.items = [];
+      try { this.tree.clear(); } catch ( e ) {}
+      this.swapEdit.text = DEFAULT_SWAP_DIR;
+      this.outEdit.text  = DEFAULT_OUT_DIR;
+      this.autoColumnWidths();
+      this.scan();
+      if ( this.items.length === 0 )
+         this.autoColumnWidths();
    }
 
    updateStatus()
