@@ -31,7 +31,7 @@ Download [`PISwapRecovery.js`](PISwapRecovery.js) — a single file with both th
 
 ## Use
 
-1. After a crash, **copy the entire swap directory somewhere safe before restarting PixInsight** — PixInsight may purge orphaned swap files on startup.
+1. After a crash, **copy the entire swap directory somewhere safe first**, and scan and recover from that copy. Swap files are removed when a view is closed normally or when PixInsight exits normally; the ones left behind by a crash stay in the directory, but if the swap directory is a system temporary folder, the operating system or cleanup tools may delete them — so keep a copy.
 2. Launch **Swap File Recovery** from **Script → Utilities**.
 3. Set the **swap directory** (its path is shown in **Edit → Global Preferences → Directories and Network → Swap storage directories**) and an empty **output directory**.
 4. Check the preselection in the list — states are grouped by view, newest first, with the newest one already ticked.
@@ -50,7 +50,7 @@ Download [`PISwapRecovery.js`](PISwapRecovery.js) — a single file with both th
 
 - Requires PixInsight **1.9.4 or later** (the script runs on the V8 script engine).
 - Requires a **single swap directory**. With several swap directories or parallel swap enabled, PixInsight splits the data into `-partNNN.swp` slices that this script cannot reassemble — see [Related](#related).
-- The script runs **inside** PixInsight, so PixInsight has to be started anyway — and PixInsight may delete orphaned swap files when it starts. Copying the swap directory out first is a prerequisite, not a suggestion.
+- Do not work directly in the original directory. Swap files left behind by a crash are not removed by PixInsight automatically, but they can be wiped by system cleanup or disk tools; copy them out first and recover from the copy.
 - In the Chinese interface the Script menu entry stays English: PixInsight's core parses `#feature-id` with the system code page, so a localized menu label would be displayed as garbage. Only the dialog is bilingual.
 - Swap recovery is a rescue tool, not a backup strategy. Save projects at milestones, and consider ticking **Embedded Data → Processing history** when saving XISF so each image carries its own processing chain.
 
