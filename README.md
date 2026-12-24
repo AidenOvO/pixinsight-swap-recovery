@@ -93,7 +93,7 @@ https://raw.githubusercontent.com/AidenOvO/pixinsight-swap-recovery/main/updates
 
 ### 用法
 
-1. **崩溃之后先别重启 PixInsight**，把整个交换目录复制一份到别处——PI 启动时可能清掉孤儿交换文件。
+1. **崩溃之后第一件事：把整个交换目录复制一份到别处**，扫描和恢复都在副本上做。交换文件只在视图正常关闭或 PI 正常退出时才被删除，崩溃留下的会一直躺在目录里；但如果交换目录设在系统临时文件夹，操作系统或清理工具可能把它清掉，所以先留一份底。
 2. 从 **Script → Utilities** 启动 Swap File Recovery。
 3. 填**交换目录**（路径见 **Edit → Global Preferences → Directories and Network → Swap storage directories**）和一个空的**输出目录**。
 4. 看一眼列表：存点按视图分组、新的在上，每个视图最新的那个已默认勾好。
@@ -110,7 +110,7 @@ https://raw.githubusercontent.com/AidenOvO/pixinsight-swap-recovery/main/updates
 
 - 需要 PixInsight **1.9.4 或更高**（脚本跑在 V8 引擎上）。
 - 只支持**单一交换目录**。配了多个交换目录或开了 parallel swap，PI 会把数据切成 `-partNNN.swp` 分片，本脚本无法重组——见下面的「分片怎么办」。
-- 脚本本身是在 PI 里跑的，而 PI 一启动就可能清掉孤儿交换文件，所以「先把目录复制出来」是前置条件，不是可选项。
+- 别在原目录上直接操作。崩溃留下的交换文件不会被 PI 自动删除，但可能被系统清理、磁盘工具清走；建议先复制出来，在副本上扫描和恢复。
 - 中文界面下 Script 菜单那一项仍然是英文：PI 核心按系统代码页解析 `#feature-id`，本地化的菜单名会显示成乱码。只有对话框是双语的。
 - 恢复是抢救手段，不是备份策略。关键节点记得存工程；存 XISF 时可以考虑勾上 **Embedded Data → Processing history**，让每张图自带处理链。
 
